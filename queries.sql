@@ -166,11 +166,26 @@ WITH ds AS (
        OR (name LIKE '%ML%' AND name NOT ILIKE '%HTML%')
        OR name ILIKE '%machine learning%'
        OR name ILIKE '%машинн%обучен%'
+),
+samples AS (
+    -- В первой строке результата оставляю исходную выборку.
+    SELECT 'LIKE' AS ml_search, name, key_skills
+    FROM ds
+    UNION ALL
+    -- Во второй меняю только регистр поиска ML. Каждую вакансию считаю один раз.
+    SELECT 'ILIKE', v.name, v.key_skills
+    FROM vacancies AS v
+    WHERE (v.name ILIKE '%ML%' AND v.name NOT ILIKE '%HTML%')
+       OR EXISTS (SELECT 1 FROM ds WHERE ds.id = v.id)
 )
--- Одна вакансия с SQL и PostgreSQL даёт одну строку.
-SELECT COUNT(*) AS sql_or_postgres
-FROM ds
-WHERE key_skills ILIKE '%SQL%' OR key_skills ILIKE '%Postgres%';
+-- Если указаны оба навыка, вакансию учитываю один раз.
+SELECT ml_search, COUNT(*) AS jobs,
+       COUNT(*) FILTER (WHERE key_skills ILIKE '%SQL%'
+                          OR key_skills ILIKE '%Postgres%') AS sql_or_postgres,
+       COUNT(*) FILTER (WHERE name ILIKE '%TeamLead%') AS teamlead
+FROM samples
+GROUP BY ml_search
+ORDER BY jobs;
 
 -- Задание 6.4
 WITH ds AS (
@@ -184,10 +199,23 @@ WITH ds AS (
        OR (name LIKE '%ML%' AND name NOT ILIKE '%HTML%')
        OR name ILIKE '%machine learning%'
        OR name ILIKE '%машинн%обучен%'
+),
+samples AS (
+    -- В первой строке результата оставляю исходную выборку.
+    SELECT 'LIKE' AS ml_search, name, key_skills
+    FROM ds
+    UNION ALL
+    -- Во второй меняю только регистр поиска ML. Каждую вакансию считаю один раз.
+    SELECT 'ILIKE', v.name, v.key_skills
+    FROM vacancies AS v
+    WHERE (v.name ILIKE '%ML%' AND v.name NOT ILIKE '%HTML%')
+       OR EXISTS (SELECT 1 FROM ds WHERE ds.id = v.id)
 )
-SELECT COUNT(*) AS python
-FROM ds
-WHERE key_skills ILIKE '%Python%';
+SELECT ml_search, COUNT(*) AS jobs,
+       COUNT(*) FILTER (WHERE key_skills ILIKE '%Python%') AS python
+FROM samples
+GROUP BY ml_search
+ORDER BY jobs;
 
 -- Задание 6.5
 WITH ds AS (
